@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- 强制锁定亮色模式，任何系统夜间模式都无法修改本页视觉 -->
+    <meta name="color-scheme" content="light">
+    <title>国家职业资格证书管理系统</title>
+    <style>
+        /* ================= 极致重置与硬件级防干扰设置 ================= */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation; 
+            -webkit-text-size-adjust: 100% !important;
+            text-size-adjust: 100% !important;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100dvh; 
+            overflow: hidden; 
+            /* 绝杀移动端下拉刷新和边缘白回弹 */
+            overscroll-behavior: none; 
+            font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+            background-color: #ffffff; 
+            color: #000000; 
+            transition: background-color 0.25s ease; 
+        }
+
+        /* 隐藏所有容器的滚动条，确保 PC 端不挤压布局 */
+        ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+        * { scrollbar-width: none !important; }
+
+        .page {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            display: none;
+            z-index: 1;
+            height: 100dvh;
+            will-change: opacity;
+        }
+
+        .page.active {
+            display: block;
+            animation: appFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes appFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* ================= 顶部通栏 ================= */
+        .header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 10%; 
+            background-color: #f5f5f5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-left: calc(16px + env(safe-area-inset-left));
+            padding-right: calc(16px + env(safe-area-inset-right));
+            z-index: 100;
+        }
+
+        .header-icon-close { 
+            font-family: Arial, sans-serif;
+            font-size: 28px; 
+            color: #333; 
+            cursor: pointer; 
+            font-weight: 300; 
+            line-height: 1;
+            transform: translateY(-1px);
+            padding: 15px; 
+            margin: -15px; 
+        }
+        .header-icon-close:active { opacity: 0.5; }
+        
+        .header-icon-more { 
+            font-family: serif; 
+            font-size: 20px; 
+            color: #333; 
+            font-weight: bold; 
+            letter-spacing: 2px;
+            line-height: 1;
+            transform: translateY(-2px);
+            padding: 15px; 
+            margin: -15px; 
+        }
+
+        .header-center {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            width: 62%; 
+            pointer-events: none;
+        }
+
+        .header-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #000;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-domain {
+            font-size: 13px;
+            color: #888;
+            line-height: 1.1;
+            margin-top: 1px;
+            white-space: nowrap;
+        }
+
+        /* ================= 验证码页 ================= */
+        .verify-body {
+            position: absolute;
+            top: 10%; 
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ffffff; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 48px;
+            overflow-y: auto; 
+            padding-bottom: 20px; 
+        }
+
+        .h1-title {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 48px;
+            font-weight: normal;
+        }
+
+        .captcha-container {
+            width: 248px; 
+            height: 40px; 
+            display: flex;
+            justify-content: space-between; 
+            gap: 4px; 
+            margin-bottom: 48px;
+            flex-shrink: 0;
+        }
+
+        .input-box {
+            width: 150px; 
+            height: 100%;
+            border: 2px solid #d4af37 !important;
+            border-radius: 6px; 
+            padding: 0 12px;
+            font-size: 16px; 
+            color: #333;
+            line-height: normal; 
+            outline: none !important;
+            -webkit-appearance: none; 
+            appearance: none;
+            box-shadow: none !important;
+            background-clip: padding-box;
+            caret-color: #d4af37;
+            -webkit-user-select: text;
+            user-select: text;
+            background-color: #ffffff;
+        }
+
+        .input-box:-webkit-autofill {
+            -webkit-box-shadow: 0 0 0px 1000px white inset !important;
+            -webkit-text-fill-color: #333 !important;
+        }
+
+        .input-box::placeholder { color: #999999; opacity: 1; }
+
+        .captcha-code-box {
+            width: 94px; 
+            height: 100%;
+            border: 1px solid #0000cd;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap; /* 绝杀换行 */
+        }
+
+        .hand-char {
+            display: inline-block;
+            font-family: "Comic Sans MS", "Chalkboard SE", "Bradley Hand", "Marker Felt", cursive;
+            color: #0000cd;
+            pointer-events: none;
+        }
+        .c1 { transform: rotate(-18deg) translateY(-1px); font-size: 20px; font-weight: bold; margin-right: 1px;}
+        .c2 { transform: rotate(22deg) translateY(1px); font-size: 17px; margin-right: 1px;}
+        .c3 { transform: rotate(-12deg) translateY(0px); font-size: 22px; font-weight: bold; margin-right: 2px;}
+        .c4 { transform: rotate(28deg) translateY(1px); font-size: 18px; }
+
+        .btn-confirm {
+            width: 248px; 
+            height: 40px; 
+            background-color: #557bf8; 
+            border: none;
+            border-radius: 20px; 
+            color: #fff;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex; /* 改为 flex 确保文字绝对居中 */
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s ease, background-color 0.1s ease;
+            flex-shrink: 0;
+        }
+
+        .btn-confirm:active { 
+            background-color: #4a6ee0;
+            transform: scale(0.97); 
+        }
+
+        /* ================= 证书页 ================= */
+        .cert-body {
+            position: absolute;
+            top: 10%;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #e0edf8; 
+            overflow-y: auto; 
+            -webkit-overflow-scrolling: touch; 
+            overscroll-behavior-y: contain; 
+            padding-bottom: calc(50px + env(safe-area-inset-bottom)); 
+        }
+
+        .img-display-container {
+            width: 45%; 
+            min-height: calc(40% - 3px); 
+            margin-top: 3px; 
+            margin-left: auto;
+            margin-right: auto;
+            background-color: #ffffff;
+            border: 1px solid #dcdcdc; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.02); 
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            overflow: hidden;
+        }
+
+        /* 电脑端适配：1:3 宽度与 2:1 长度 */
+        @media screen and (min-width: 768px) {
+            .img-display-container {
+                width: 25%; 
+                min-height: calc(66.6% - 3px);
+            }
+        }
+
+        #cert-photo {
+            width: 100%; 
+            height: auto; 
+            display: block; 
+            opacity: 0; 
+            visibility: hidden; /* 防止未加载出时显示破图 */
+            transition: opacity 0.4s ease; 
+            -webkit-user-drag: none;
+            pointer-events: none;
+            color: transparent; /* 绝杀 Alt 文字残留 */
+        }
+
+        #msg-box {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.85);
+            color: #fff;
+            padding: 14px 28px;
+            border-radius: 8px;
+            z-index: 10000;
+            display: none;
+            font-size: 16px;
+            white-space: nowrap;
+            pointer-events: none;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="msg-box"></div>
+
+    <!-- 验证页 -->
+    <div class="page active" id="view-verify">
+        <div class="header">
+            <span class="header-icon-close" onclick="window.location.reload()">&times;</span>
+            <div class="header-center">
+                <div class="header-title">国家职业资格证书管理系统</div>
+                <div class="header-domain">zxnl.ceht.net</div>
+            </div>
+            <span class="header-icon-more">···</span>
+        </div>
+        <div class="verify-body">
+            <div class="h1-title">请输入验证码</div>
+            <div class="captcha-container">
+                <input type="text" id="input-captcha" class="input-box" placeholder="验证码" autocomplete="off" spellcheck="false" maxlength="4" inputmode="text" enterkeyhint="done" autocapitalize="none" autocorrect="off">
+                <div class="captcha-code-box">
+                    <span class="hand-char c1">e</span>
+                    <span class="hand-char c2">e</span>
+                    <span class="hand-char c3">q</span>
+                    <span class="hand-char c4">c</span>
+                </div>
+            </div>
+            <button type="button" class="btn-confirm" id="do-confirm">确认</button>
+        </div>
+    </div>
+
+    <!-- 证书页 -->
+    <div class="page" id="view-cert">
+        <div class="header">
+            <span class="header-icon-close" id="back-to-home">&times;</span>
+            <div class="header-center">
+                <div class="header-title">证书信息</div>
+                <div class="header-domain">xf.kaoxue.com</div>
+            </div>
+            <span class="header-icon-more">···</span>
+        </div>
+        <div class="cert-body">
+            <div class="img-display-container" id="cert-container"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const btnConfirm = document.getElementById('do-confirm');
+            const inputField = document.getElementById('input-captcha');
+            const viewVerify = document.getElementById('view-verify');
+            const viewCert = document.getElementById('view-cert');
+            const btnBack = document.getElementById('back-to-home');
+            const certContainer = document.getElementById('cert-container');
+            const msgBox = document.getElementById('msg-box');
+            
+            let timer = null;
+            let isProcessing = false;
+            let loadCounter = 0; // 图片加载凭证锁
+
+            function showMsg(txt) {
+                msgBox.innerText = txt;
+                msgBox.style.display = 'block';
+                if(timer) clearTimeout(timer);
+                timer = setTimeout(() => { msgBox.style.display = 'none'; }, 2000);
+            }
+
+            function processVerification() {
+                if(isProcessing) return;
+                
+                const code = inputField.value.trim().toLowerCase();
+                if (code === 'eeqc') {
+                    isProcessing = true;
+                    loadCounter++;
+                    const currentId = loadCounter;
+                    
+                    document.body.style.backgroundColor = '#e0edf8';
+                    document.documentElement.style.backgroundColor = '#e0edf8';
+                    
+                    viewVerify.classList.remove('active');
+                    viewCert.classList.add('active');
+                    
+                    certContainer.innerHTML = ''; 
+                    const newImg = document.createElement('img');
+                    newImg.id = 'cert-photo';
+                    newImg.style.width = '100%';
+                    newImg.style.height = 'auto';
+                    newImg.style.display = 'block';
+                    newImg.style.opacity = '0';
+                    newImg.style.visibility = 'hidden';
+                    
+                    newImg.onload = function() { 
+                        if(currentId !== loadCounter) return; // 作废旧加载
+                        this.style.visibility = 'visible';
+                        this.style.opacity = '1'; 
+                        isProcessing = false;
+                    };
+                    
+                    const imagesToTry = ['certificate.jpg', 'cert_image.jpg', 'certificate.png', 'cert_image.png'];
+                    let currentIdx = 0;
+
+                    newImg.onerror = function() {
+                        if(currentId !== loadCounter) return;
+                        currentIdx++;
+                        if (currentIdx < imagesToTry.length) {
+                            this.src = imagesToTry[currentIdx];
+                        } else {
+                            this.onerror = null; 
+                            isProcessing = false;
+                        }
+                    };
+
+                    certContainer.appendChild(newImg);
+                    newImg.src = imagesToTry[0];
+                    inputField.blur();
+                } else {
+                    showMsg('验证码输入错误');
+                }
+            }
+
+            btnConfirm.addEventListener('click', processVerification);
+            inputField.addEventListener('keydown', (e) => { 
+                if (e.key === 'Enter' || e.keyCode === 13) {
+                    e.preventDefault();
+                    processVerification();
+                }
+            });
+
+            btnBack.addEventListener('click', function() {
+                loadCounter++; // 作废正在进行的加载
+                isProcessing = false;
+                document.body.style.backgroundColor = '#ffffff';
+                document.documentElement.style.backgroundColor = '#ffffff';
+                viewCert.classList.remove('active');
+                viewVerify.classList.add('active');
+                inputField.value = ''; 
+                certContainer.innerHTML = ''; 
+            });
+            
+            // 解决跨平台 WebView 的视口回弹
+            inputField.addEventListener('blur', () => { 
+                setTimeout(() => {
+                    window.scrollTo(0, 0);
+                    document.body.scrollTop = 0;
+                    document.documentElement.scrollTop = 0;
+                }, 100); 
+            });
+
+            // 监听窗口尺寸变化，防止键盘收起或横竖屏切换导致的页面偏移
+            window.addEventListener('resize', () => {
+                if(document.activeElement.tagName !== 'INPUT') {
+                    window.scrollTo(0, 0);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
